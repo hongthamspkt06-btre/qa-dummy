@@ -491,8 +491,8 @@ function filtered(){
     if(q && ![e.buyer,e.category,e.size,e.year,e.code,e.assetLabelNo,e.location].join(' ').toLowerCase().includes(q)) return false;
     return true;
   });
-  // Sắp xếp theo Buyer (A→Z); cùng Buyer giữ nguyên thứ tự thêm vào. Cột No. đánh số lại theo thứ tự hiển thị.
-  return list.map((e,i)=>({e,i})).sort((a,b)=>String(a.e.buyer||'').localeCompare(String(b.e.buyer||''),undefined,{numeric:true,sensitivity:'base'})||a.i-b.i).map(x=>x.e);
+  // Sắp xếp: 1) Buyer (A→Z), 2) Year (tăng dần) trong từng Buyer; trùng cả hai thì giữ thứ tự thêm vào. Cột No. đánh số lại theo thứ tự hiển thị.
+  return list.map((e,i)=>({e,i})).sort((a,b)=>String(a.e.buyer||'').localeCompare(String(b.e.buyer||''),undefined,{numeric:true,sensitivity:'base'})||String(a.e.year||'').localeCompare(String(b.e.year||''),undefined,{numeric:true})||a.i-b.i).map(x=>x.e);
 }
 function render(){
   $('totalCount').textContent=state.entries.length;
