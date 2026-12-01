@@ -162,6 +162,7 @@ tr:hover td{background:#F7F9FB}
 .confirm-modal-box p{margin:0 0 18px;font-size:14px;color:var(--text)}
 .confirm-modal-actions{display:flex;justify-content:flex-end;gap:10px}
 .btn-modal-no{background:#EEF1F4;color:var(--text)}.btn-modal-no:hover{background:#E2E7EC}
+.btn-modal-save{background:var(--blue-accent);color:#fff}.btn-modal-save:hover{background:#255a94}
 .btn-modal-yes{background:var(--warn);color:#fff}.btn-modal-yes:hover{background:#9c2e21}
 /* Table text: No./Buyer/Category/Size/Year/Code/Photo/Location -> black, not bold (Code stays bold) */
 .table-wrap td{color:#000;font-weight:400}
@@ -366,6 +367,16 @@ input:disabled,select:disabled,textarea:disabled{background:#F2F4F6;color:var(--
   </div>
 </div>
 
+<div class="modal" id="assetModal">
+  <div class="confirm-modal-box">
+    <p>Are you sure to save? Asset Label No. cannot be edited after saving.</p>
+    <div class="confirm-modal-actions">
+      <button class="btn-plain btn-modal-no" id="assetNo">No</button>
+      <button class="btn-modal-save" id="assetYes">Yes</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -500,8 +511,7 @@ function render(){
       <td>${esc(e.size)}</td>
       <td>${esc(e.year)}</td>
       <td class="code-cell">${esc(e.code)}</td>
-      <td>${e.assetLabelNo?esc(e.assetLabelNo):`<input type="text" class="loc-edit-input" data-asset-input="${e.id}" placeholder="Enter...">
-        <div class="loc-edit-actions"><button class="loc-btn-sm loc-save-btn" data-asset-save="${e.id}">✓ Save</button></div>`}</td>
+      <td>${e.assetLabelNo?esc(e.assetLabelNo):`<input type="text" class="loc-edit-input" data-asset-input="${e.id}" placeholder="Enter no.">`}</td>
       <td>${state.editingLocationId===e.id?`
         <input type="text" id="locEditInput" class="loc-edit-input" value="${esc(state.editingLocationValue)}">
         <div class="loc-edit-actions">
@@ -522,8 +532,8 @@ function render(){
   $('tbody').querySelectorAll('[data-edit-loc]').forEach(b=>b.onclick=()=>startEditLocation(b.dataset.editLoc));
   $('tbody').querySelectorAll('[data-loc-save]').forEach(b=>b.onclick=()=>saveEditLocation(b.dataset.locSave));
   $('tbody').querySelectorAll('[data-loc-cancel]').forEach(b=>b.onclick=()=>cancelEditLocation());
-  $('tbody').querySelectorAll('[data-asset-save]').forEach(b=>b.onclick=()=>saveAssetLabel(b.dataset.assetSave));
-  $('tbody').querySelectorAll('[data-asset-input]').forEach(inp=>inp.onkeydown=ev=>{if(ev.key==='Enter')saveAssetLabel(inp.dataset.assetInput);});
+  // Nhập xong (Enter hoặc rời ô) -> hiện bảng xác nhận Yes/No giữa trang.
+  $('tbody').querySelectorAll('[data-asset-input]').forEach(inp=>inp.onchange=()=>askSaveAssetLabel(inp.dataset.assetInput,inp.value));
   const locInput=$('locEditInput');
   if(locInput){
     locInput.oninput=ev=>{state.editingLocationValue=ev.target.value;};
@@ -535,13 +545,26 @@ function render(){
   renderApproval();
 }
 // Asset Label No.: nhập 1 lần duy nhất; sau khi lưu thì khóa, không cho sửa nữa.
-function saveAssetLabel(id){
+function askSaveAssetLabel(id,raw){
   const entry=state.entries.find(e=>e.id===id);
-  if(!entry||entry.assetLabelNo)return;
-  const inp=document.querySelector('[data-asset-input="'+id+'"]');
-  const val=inp?inp.value.trim():'';
-  if(!val){showToast('Vui lòng nhập Asset Label No.');return;}
-  if(!confirm('Sau khi lưu sẽ không thể chỉnh sửa Asset Label No. "'+val+'". Bạn có chắc chắn?'))return;
+  const val=String(raw||'').trim();
+  if(!entry||entry.assetLabelNo||!val)return;
+  state.pendingAssetId=id;
+  state.pendingAssetValue=val;
+  $('assetModal').classList.add('show');
+}
+function cancelSaveAssetLabel(){
+  state.pendingAssetId=null;
+  state.pendingAssetValue='';
+  $('assetModal').classList.remove('show');
+  render(); // xóa chữ đã nhập trong ô
+}
+function saveAssetLabel(){
+  const id=state.pendingAssetId,val=state.pendingAssetValue;
+  state.pendingAssetId=null;state.pendingAssetValue='';
+  $('assetModal').classList.remove('show');
+  const entry=state.entries.find(e=>e.id===id);
+  if(!entry||entry.assetLabelNo||!val)return;
   entry.assetLabelNo=val;
   render();
   trackOp(gsRun('updateEntryAssetLabelNo', id, val))
@@ -1378,6 +1401,9 @@ function showToast(msg){
 }
 $('closeModal').onclick=()=>$('photoModal').classList.remove('show');
 $('photoModal').onclick=e=>{if(e.target.id==='photoModal')e.currentTarget.classList.remove('show')};
+$('assetNo').onclick=cancelSaveAssetLabel;
+$('assetYes').onclick=saveAssetLabel;
+$('assetModal').onclick=e=>{if(e.target.id==='assetModal')cancelSaveAssetLabel();};
 $('deleteNo').onclick=cancelDeleteEntry;
 $('deleteYes').onclick=confirmDeleteEntry;
 $('deleteModal').onclick=e=>{if(e.target.id==='deleteModal')cancelDeleteEntry();};
