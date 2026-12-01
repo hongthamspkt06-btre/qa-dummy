@@ -23,7 +23,7 @@ button{font-family:inherit;cursor:pointer;border:none;border-radius:7px;padding:
 .btn-primary{background:var(--blue-accent);color:#fff}.btn-primary:hover{background:#255a94}
 .btn-export{background:#1E8E5A;color:#fff}.btn-export:hover{background:#166b44}
 .btn-export:disabled{opacity:.6;cursor:default}
-.btn-del{background:#F5E4E2;color:var(--warn);width:24px;height:24px;padding:0;font-size:13px;font-weight:700;line-height:1;border-radius:50%;display:inline-flex;align-items:center;justify-content:center}
+.btn-del{background:#F5E4E2;color:var(--warn);width:18px;height:18px;padding:0;font-size:10px;font-weight:700;line-height:1;border-radius:50%;display:inline-flex;align-items:center;justify-content:center}
 .btn-del:hover{background:#eecdc9}
 .btn-del:disabled{opacity:.5;cursor:default}
 .btn-plain{background:#EEF1F4;color:var(--navy)}.btn-plain:hover{background:#E2E7EC}
@@ -166,6 +166,7 @@ tr:hover td{background:#F7F9FB}
 .btn-modal-yes{background:var(--warn);color:#fff}.btn-modal-yes:hover{background:#9c2e21}
 /* Table text: No./Buyer/Category/Size/Year/Code/Photo/Location -> black, not bold (Code stays bold) */
 .table-wrap td{color:#000;font-weight:400}
+.table-wrap th:last-child,.table-wrap td:last-child{padding-left:4px;padding-right:4px;text-align:center}
 .table-wrap .chip{color:#000;font-weight:400}
 .table-wrap .category-chip{color:#000;font-weight:700}
 .table-wrap .code-cell{font-weight:400}
@@ -305,10 +306,10 @@ input:disabled,select:disabled,textarea:disabled{background:#F2F4F6;color:var(--
           <th style="width:85px">Category</th>
           <th style="width:55px">Size</th>
           <th style="width:60px">Year</th>
-          <th style="width:85px">Code</th>
-          <th style="width:110px">Asset Label No.</th>
+          <th style="width:90px">Code</th>
+          <th style="width:125px">Asset Label No.</th>
           <th>Location</th>
-          <th style="width:50px"></th>
+          <th style="width:30px"></th>
         </tr></thead>
         <tbody id="tbody"></tbody>
       </table>
