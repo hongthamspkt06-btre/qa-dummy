@@ -32,7 +32,7 @@ button{font-family:inherit;cursor:pointer;border:none;border-radius:7px;padding:
 .tab-btn.active{background:var(--navy);color:#fff}
 .count{display:inline-block;margin-left:8px;font-size:12px;background:rgba(0,0,0,.08);border-radius:10px;padding:1px 7px}
 .tab-btn.active .count{background:rgba(255,255,255,.22)}
-.grid{display:grid;grid-template-columns:340px 1fr;gap:18px}
+.grid{display:grid;grid-template-columns:290px 1fr;gap:18px}
 @media(max-width:900px){.grid{grid-template-columns:1fr}}
 .card,.summary-card{background:var(--card);border-radius:10px;padding:17px 20px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
 .card h2,.summary-card h2{margin:0 0 14px;font-size:14px;color:var(--navy);text-transform:uppercase;letter-spacing:.4px}
@@ -272,6 +272,7 @@ input:disabled,select:disabled,textarea:disabled{background:#F2F4F6;color:var(--
   </div>
 
   <div class="card">
+    <h2 class="card-title-plain">Dummy List</h2>
     <div class="top-row">
       <div class="field" style="max-width:170px">
         <label>Buyer</label>
@@ -289,7 +290,7 @@ input:disabled,select:disabled,textarea:disabled{background:#F2F4F6;color:var(--
         <label>Search</label>
         <div class="search-wrap">
           <span class="search-icon">⌕</span>
-          <input type="text" id="searchInput" placeholder="Search Code / Year / Location...">
+          <input type="text" id="searchInput" placeholder="Search Code / Asset Label No. / Year / Location...">
         </div>
       </div>
     </div>
@@ -298,14 +299,15 @@ input:disabled,select:disabled,textarea:disabled{background:#F2F4F6;color:var(--
       <table>
         <thead><tr>
           <th style="width:42px">No.</th>
-          <th style="width:85px">Photo</th>
+          <th style="width:70px">Photo</th>
           <th style="width:85px">Buyer</th>
           <th style="width:85px">Category</th>
-          <th style="width:85px">Size</th>
-          <th style="width:85px">Year</th>
+          <th style="width:55px">Size</th>
+          <th style="width:60px">Year</th>
           <th style="width:85px">Code</th>
+          <th style="width:110px">Asset Label No.</th>
           <th>Location</th>
-          <th style="width:55px"></th>
+          <th style="width:50px"></th>
         </tr></thead>
         <tbody id="tbody"></tbody>
       </table>
@@ -470,13 +472,15 @@ function renderFilters(){
 }
 function filtered(){
   const q=state.search.toLowerCase().trim();
-  return state.entries.filter(e=>{
+  const list=state.entries.filter(e=>{
     if(state.filterBuyer!=='ALL' && e.buyer!==state.filterBuyer) return false;
     if(state.filterCategory!=='ALL' && e.category!==state.filterCategory) return false;
     if(state.filterSize!=='ALL' && e.size!==state.filterSize) return false;
-    if(q && ![e.buyer,e.category,e.size,e.year,e.code,e.location].join(' ').toLowerCase().includes(q)) return false;
+    if(q && ![e.buyer,e.category,e.size,e.year,e.code,e.assetLabelNo,e.location].join(' ').toLowerCase().includes(q)) return false;
     return true;
   });
+  // Sắp xếp theo Buyer (A→Z); cùng Buyer giữ nguyên thứ tự thêm vào. Cột No. đánh số lại theo thứ tự hiển thị.
+  return list.map((e,i)=>({e,i})).sort((a,b)=>String(a.e.buyer||'').localeCompare(String(b.e.buyer||''),undefined,{numeric:true,sensitivity:'base'})||a.i-b.i).map(x=>x.e);
 }
 function render(){
   $('totalCount').textContent=state.entries.length;
@@ -496,6 +500,8 @@ function render(){
       <td>${esc(e.size)}</td>
       <td>${esc(e.year)}</td>
       <td class="code-cell">${esc(e.code)}</td>
+      <td>${e.assetLabelNo?esc(e.assetLabelNo):`<input type="text" class="loc-edit-input" data-asset-input="${e.id}" placeholder="Enter...">
+        <div class="loc-edit-actions"><button class="loc-btn-sm loc-save-btn" data-asset-save="${e.id}">✓ Save</button></div>`}</td>
       <td>${state.editingLocationId===e.id?`
         <input type="text" id="locEditInput" class="loc-edit-input" value="${esc(state.editingLocationValue)}">
         <div class="loc-edit-actions">
@@ -510,12 +516,14 @@ function render(){
         ${e.locationUpdatedAt?`<div class="loc-updated">✓ Updated ${fmtSignDateTime(e.locationUpdatedAt)}</div>`:''}
       `}</td>
       <td><button class="btn-del" data-delete="${e.id}" title="Delete" aria-label="Delete">✕</button></td>
-    </tr>`).join(''):`<tr class="empty-row"><td colspan="9">No dummy records found.</td></tr>`;
+    </tr>`).join(''):`<tr class="empty-row"><td colspan="10">No dummy records found.</td></tr>`;
   $('tbody').querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>removeEntry(b.dataset.delete));
   $('tbody').querySelectorAll('[data-photo]').forEach(img=>img.onclick=()=>showPhoto(img.src));
   $('tbody').querySelectorAll('[data-edit-loc]').forEach(b=>b.onclick=()=>startEditLocation(b.dataset.editLoc));
   $('tbody').querySelectorAll('[data-loc-save]').forEach(b=>b.onclick=()=>saveEditLocation(b.dataset.locSave));
   $('tbody').querySelectorAll('[data-loc-cancel]').forEach(b=>b.onclick=()=>cancelEditLocation());
+  $('tbody').querySelectorAll('[data-asset-save]').forEach(b=>b.onclick=()=>saveAssetLabel(b.dataset.assetSave));
+  $('tbody').querySelectorAll('[data-asset-input]').forEach(inp=>inp.onkeydown=ev=>{if(ev.key==='Enter')saveAssetLabel(inp.dataset.assetInput);});
   const locInput=$('locEditInput');
   if(locInput){
     locInput.oninput=ev=>{state.editingLocationValue=ev.target.value;};
@@ -525,6 +533,24 @@ function render(){
     };
   }
   renderApproval();
+}
+// Asset Label No.: nhập 1 lần duy nhất; sau khi lưu thì khóa, không cho sửa nữa.
+function saveAssetLabel(id){
+  const entry=state.entries.find(e=>e.id===id);
+  if(!entry||entry.assetLabelNo)return;
+  const inp=document.querySelector('[data-asset-input="'+id+'"]');
+  const val=inp?inp.value.trim():'';
+  if(!val){showToast('Vui lòng nhập Asset Label No.');return;}
+  if(!confirm('Sau khi lưu sẽ không thể chỉnh sửa Asset Label No. "'+val+'". Bạn có chắc chắn?'))return;
+  entry.assetLabelNo=val;
+  render();
+  trackOp(gsRun('updateEntryAssetLabelNo', id, val))
+    .then(function(data){
+      applyServerData(data);
+      ensurePendingBatch('QA Dummy update');
+      persistSignBatches();
+    })
+    .catch(function(err){console.error(err);alert('Không thể lưu Asset Label No. trên server, vui lòng thử lại.');load();});
 }
 function startEditLocation(id){
   const entry=state.entries.find(e=>e.id===id);
@@ -1142,10 +1168,10 @@ async function buildExportWorkbookBuffer(){
   const TOTAL_FILL='FFC6E0B4';
 
   ws.columns=[
-    {width:10.43},{width:22},{width:19.57},{width:20},{width:12},{width:10},{width:18},{width:19.57}
+    {width:10.43},{width:22},{width:19.57},{width:20},{width:12},{width:10},{width:18},{width:18},{width:19.57}
   ];
 
-  ws.mergeCells('A1:H1');
+  ws.mergeCells('A1:I1');
   const titleCell=ws.getCell('A1');
   titleCell.value='QA DUMMY UPDATE';
   titleCell.font={name:'Calibri',size:16,bold:true};
@@ -1155,7 +1181,7 @@ async function buildExportWorkbookBuffer(){
   // Logo công ty ở góc trên cùng bên phải (chồng lên vùng tiêu đề, không chiếm ô dữ liệu)
   try{
     const logoId=wb.addImage({base64:LOGO_IMG_B64,extension:'png'});
-    ws.addImage(logoId,{tl:{col:7.15,row:0.02},ext:{width:88,height:47}});
+    ws.addImage(logoId,{tl:{col:8.15,row:0.02},ext:{width:88,height:47}});
   }catch(err){console.error('Không chèn được logo',err);}
 
   const now=new Date();
@@ -1166,7 +1192,7 @@ async function buildExportWorkbookBuffer(){
   updatedCell.alignment={vertical:'middle'};
   ws.getRow(2).height=20.25;
 
-  const headers=['No.','Photo','Buyer','Category','Size','Year','Code','Location'];
+  const headers=['No.','Photo','Buyer','Category','Size','Year','Code','Asset Label No.','Location'];
   const headerRow=ws.getRow(3);
   headers.forEach((h,i)=>{
     const cell=headerRow.getCell(i+1);
@@ -1207,8 +1233,9 @@ async function buildExportWorkbookBuffer(){
     row.getCell(5).value=e.size||'';
     row.getCell(6).value=e.year||'';
     row.getCell(7).value=e.code||'';
-    row.getCell(8).value=e.location||'';
-    for(let c=1;c<=8;c++){
+    row.getCell(8).value=e.assetLabelNo||'';
+    row.getCell(9).value=e.location||'';
+    for(let c=1;c<=9;c++){
       const cell=row.getCell(c);
       cell.font={name:'Calibri',size:10};
       cell.alignment={horizontal:'center',vertical:'middle',wrapText:true};
@@ -1230,7 +1257,7 @@ async function buildExportWorkbookBuffer(){
 
   const totalRowIdx=4+entries.length;
   ws.mergeCells(`A${totalRowIdx}:F${totalRowIdx}`);
-  for(let c=1;c<=8;c++){
+  for(let c=1;c<=9;c++){
     const cell=ws.getCell(totalRowIdx,c);
     cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:TOTAL_FILL}};
     cell.border=thinBorder;
